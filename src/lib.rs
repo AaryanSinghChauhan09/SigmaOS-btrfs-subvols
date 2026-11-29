@@ -358,4 +358,141 @@ mod tests {
         let p = path.unwrap();
         assert!(p.to_string_lossy().contains("btrfs"));
     }
+
+    #[test]
+    fn create_duplicate_subvol_fails() {
+        let mut s = SubvolStore::default();
+        s.create("/home", None).unwrap();
+        assert!(matches!(s.create("/home", None), Err(BtrfsError::Exists(_))));
+    }
+
+    #[test]
+    fn create_invalid_path_fails() {
+        let mut s = SubvolStore::default();
+        assert!(matches!(s.create("relative", None), Err(BtrfsError::BadPath(_))));
+        assert!(matches!(s.create("/", None), Err(BtrfsError::BadPath(_))));
+        assert!(matches!(s.create("", None), Err(BtrfsError::BadPath(_))));
+    }
+
+    #[test]
+    fn delete_nonexistent_subvol_fails() {
+        let mut s = SubvolStore::default();
+        assert!(matches!(s.delete("/nonexistent"), Err(BtrfsError::NotFound(_))));
+    }
+
+    #[test]
+    fn snap_nonexistent_subvol_fails() {
+        let mut s = SubvolStore::default();
+        assert!(matches!(
+            s.snap("/nonexistent", "/snap", true, 1),
+            Err(BtrfsError::NotFound(_))
+        ));
+    }
+
+    #[test]
+    fn unsnap_nonexistent_snapshot_fails() {
+        let mut s = SubvolStore::default();
+        assert!(matches!(s.unsnap(999), Err(BtrfsError::NotFound(_))));
+    }
+
+    #[test]
+    fn set_used_nonexistent_subvol_fails() {
+        let mut s = SubvolStore::default();
+        assert!(matches!(s.set_used("/nonexistent", 100), Err(BtrfsError::NotFound(_))));
+    }
+
+    #[test]
+    fn set_quota_nonexistent_subvol_fails() {
+        let mut s = SubvolStore::default();
+        assert!(matches!(s.set_quota("/nonexistent", Some(100)), Err(BtrfsError::NotFound(_))));
+    }
+
+    #[test]
+    fn multiple_snapshots_same_subvol() {
+        let mut s = SubvolStore::default();
+        s.create("/home", None).unwrap();
+        s.set_used("/home", 100).unwrap();
+        let id1 = s.snap("/home", "/home/.snap/1", true, 1).unwrap();
+        s.set_used("/home", 200).unwrap();
+        let id2 = s.snap("/home", "/home/.snap/2", true, 2).unwrap();
+        assert_eq!(id1, 1);
+        assert_eq!(id2, 2);
+        let snaps = s.snaps_of("/home");
+        assert_eq!(snaps.len(), 2);
+        // First snapshot has used=100, second has used=200
+        assert_eq!(snaps[0].used, 100);
+        assert_eq!(snaps[1].used, 200);
+    }
+
+    #[test]
+    fn snapshot_ids_increment() {
+        let mut s = SubvolStore::default();
+        s.create("/a", None).unwrap();
+        s.create("/b", None).unwrap();
+        let id1 = s.snap("/a", "/a/.snap/1", true, 1).unwrap();
+        let id2 = s.snap("/b", "/b/.snap/1", true, 2).unwrap();
+        let id3 = s.snap("/a", "/a/.snap/2", true, 3).unwrap();
+        assert_eq!(id1, 1);
+        assert_eq!(id2, 2);
+        assert_eq!(id3, 3);
+        assert_eq!(s.next_snap_id, 4);
+    }
+
+    #[test]
+    fn readonly_snapshot_always_allowed() {
+        let mut s = SubvolStore::default();
+        s.create("/ro", None).unwrap();
+        s.subvols.get_mut("/ro").unwrap().rw_snapshots = false;
+        // Readonly snapshot should succeed even when rw_snapshots=false
+        let id = s.snap("/ro", "/ro/.snap/ro", true, 1).unwrap();
+        assert!(s.snapshots.contains_key(&id));
+    }
+
+    #[test]
+    fn list_returns_all_subvols() {
+        let mut s = SubvolStore::default();
+        s.create("/a", None).unwrap();
+        s.create("/b", None).unwrap();
+        s.create("/c", None).unwrap();
+        let list = s.list();
+        assert_eq!(list.len(), 3);
+        // Should be sorted (BTreeMap)
+        assert_eq!(list[0].path, "/a");
+        assert_eq!(list[1].path, "/b");
+        assert_eq!(list[2].path, "/c");
+    }
+
+    #[test]
+    fn snaps_of_nonexistent_returns_empty() {
+        let s = SubvolStore::default();
+        assert!(s.snaps_of("/nonexistent").is_empty());
+    }
+
+    #[test]
+    fn quota_zero_allows_no_usage() {
+        let mut s = SubvolStore::default();
+        s.create("/zero", Some(0)).unwrap();
+        assert!(s.set_used("/zero", 0).is_ok());
+        assert!(matches!(
+            s.set_used("/zero", 1),
+            Err(BtrfsError::QuotaExceeded(..))
+        ));
+    }
+
+    #[test]
+    fn load_corrupt_json_fails() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("corrupt.json");
+        std::fs::write(&path, "{ invalid json").unwrap();
+        assert!(matches!(SubvolStore::load(&path), Err(BtrfsError::Json(_))));
+    }
+
+    #[test]
+    fn load_missing_file_returns_empty() {
+        let path = PathBuf::from("/nonexistent/path/btrfs.json");
+        let s = SubvolStore::load(&path).unwrap();
+        assert!(s.subvols.is_empty());
+        assert!(s.snapshots.is_empty());
+        assert_eq!(s.next_snap_id, 1); // Default starts at 1
+    }
 }
