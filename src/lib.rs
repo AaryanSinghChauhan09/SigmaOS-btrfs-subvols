@@ -339,4 +339,23 @@ mod tests {
         assert_eq!(loaded.snapshots.len(), 1);
         assert!(!path.with_extension("tmp").exists());
     }
+
+    #[test]
+    fn set_quota_updates_subvol() {
+        let mut s = SubvolStore::default();
+        s.create("/data", None).unwrap();
+        assert!(s.subvols["/data"].quota.is_none());
+        s.set_quota("/data", Some(1 << 30)).unwrap();
+        assert_eq!(s.subvols["/data"].quota, Some(1 << 30));
+        s.set_quota("/data", None).unwrap();
+        assert!(s.subvols["/data"].quota.is_none());
+    }
+
+    #[test]
+    fn default_path_returns_xdg_path() {
+        let path = SubvolStore::default_path();
+        assert!(path.is_some());
+        let p = path.unwrap();
+        assert!(p.to_string_lossy().contains("btrfs"));
+    }
 }
