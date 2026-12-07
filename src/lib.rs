@@ -363,13 +363,19 @@ mod tests {
     fn create_duplicate_subvol_fails() {
         let mut s = SubvolStore::default();
         s.create("/home", None).unwrap();
-        assert!(matches!(s.create("/home", None), Err(BtrfsError::Exists(_))));
+        assert!(matches!(
+            s.create("/home", None),
+            Err(BtrfsError::Exists(_))
+        ));
     }
 
     #[test]
     fn create_invalid_path_fails() {
         let mut s = SubvolStore::default();
-        assert!(matches!(s.create("relative", None), Err(BtrfsError::BadPath(_))));
+        assert!(matches!(
+            s.create("relative", None),
+            Err(BtrfsError::BadPath(_))
+        ));
         assert!(matches!(s.create("/", None), Err(BtrfsError::BadPath(_))));
         assert!(matches!(s.create("", None), Err(BtrfsError::BadPath(_))));
     }
@@ -377,7 +383,10 @@ mod tests {
     #[test]
     fn delete_nonexistent_subvol_fails() {
         let mut s = SubvolStore::default();
-        assert!(matches!(s.delete("/nonexistent"), Err(BtrfsError::NotFound(_))));
+        assert!(matches!(
+            s.delete("/nonexistent"),
+            Err(BtrfsError::NotFound(_))
+        ));
     }
 
     #[test]
@@ -398,13 +407,19 @@ mod tests {
     #[test]
     fn set_used_nonexistent_subvol_fails() {
         let mut s = SubvolStore::default();
-        assert!(matches!(s.set_used("/nonexistent", 100), Err(BtrfsError::NotFound(_))));
+        assert!(matches!(
+            s.set_used("/nonexistent", 100),
+            Err(BtrfsError::NotFound(_))
+        ));
     }
 
     #[test]
     fn set_quota_nonexistent_subvol_fails() {
         let mut s = SubvolStore::default();
-        assert!(matches!(s.set_quota("/nonexistent", Some(100)), Err(BtrfsError::NotFound(_))));
+        assert!(matches!(
+            s.set_quota("/nonexistent", Some(100)),
+            Err(BtrfsError::NotFound(_))
+        ));
     }
 
     #[test]
