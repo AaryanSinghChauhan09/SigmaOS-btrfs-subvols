@@ -1,6 +1,6 @@
 ---
 name: sigmaos-btrfs-subvols-maintenance
-description: Maintain SigmaOS-btrfs-subvols (sigmaos): Btrfs subvolume and snapshot lifecycle manager.
+description: "Maintain SigmaOS-btrfs-subvols (sigmaos): Btrfs subvolume and snapshot lifecycle manager."
 ---
 
 # SigmaOS-btrfs-subvols Maintenance & Parity Skill
