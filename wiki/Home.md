@@ -1,6 +1,6 @@
 # SigmaOS-btrfs-subvols
 
-SigmaOS -btrfs-subvols component.
+Btrfs subvolume and snapshot lifecycle manager.
 
 ## Overview
 
