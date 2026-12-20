@@ -16,7 +16,7 @@ Use this skill whenever modifying `SigmaOS-btrfs-subvols` code, tests, manifests
 | **Description** | Btrfs subvolume and snapshot lifecycle manager. |
 | **Version** | 0.1.0 |
 | **Kind** | storage |
-| **Category** | Utilities |
+| **Category** | storage |
 | **Language** | unknown |
 | **License** | GPL-3.0-or-later |
 | **Tier** | Not recorded |
@@ -44,9 +44,10 @@ Use this skill whenever modifying `SigmaOS-btrfs-subvols` code, tests, manifests
 
 ### 3.2 Component-Specific Rules
 
-### Component-Specific Rules
-<Add domain-specific rules for this component's area of operation.>
-
+### Storage-Specific Rules
+- **Atomic Writes:** Temp file + `fsync` + `rename` pattern for all metadata mutations.
+- **Checksums:** SHA-256 verification for all on-disk structures.
+- **Recovery:** Journaling or WAL for crash consistency; never lose acknowledged writes.
 
 ### 3.3 Build & Test Commands
 
@@ -60,7 +61,8 @@ Compare this component against open-source operating system equivalents. Never s
 
 | Competitor OS | Equivalent Feature | SigmaOS Status | Gap | Action |
 |---------------|-------------------|----------------|-----|--------|
-| GNU coreutils | CLI utilities | Multiple repos exist | `--json` output, deterministic exit codes | Add `--json` to all CLI tools |
+| Btrfs / ZFS | Snapshots, volume management | SigmaOS-btrfs-subvols exists | Snapper-compatible snapshot naming | Integrate snapper-compatible naming |
+| ext4 / dm-crypt/LUKS | Filesystem & encryption | Partial | LUKS2 encryption in installer | Add LUKS2 to live-installer |
 
 ## 5. Verification Gate (before any commit)
 
