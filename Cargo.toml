@@ -3,7 +3,7 @@ name = "sigmaos-btrfs-subvols"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS btrfs subvolume + snapshot lifecycle manager"
+description = "Btrfs subvolume and snapshot lifecycle manager."
 
 [dependencies]
 serde = { version = "1.0", features = ["derive"] }
