@@ -8,6 +8,7 @@ kind = "storage"
 version = "0.1.0"
 format = "source"
 id = "sigmaos-btrfs-subvols"
+language = "rust"
 license = "GPL-3.0-or-later"
 description = "Btrfs subvolume and snapshot lifecycle manager."
 
