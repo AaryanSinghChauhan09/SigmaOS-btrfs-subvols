@@ -3,7 +3,7 @@
 # ---
 
 [component]
-name = "btrfs-subvols"
+name = "SigmaOS-btrfs-subvols"
 kind = "storage"
 version = "0.1.0"
 format = "source"
